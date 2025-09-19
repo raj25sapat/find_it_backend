@@ -1,0 +1,35 @@
+import json
+from channels.generic.websocket import AsyncWebsocketConsumer
+
+class LocationConsumer(AsyncWebsocketConsumer):
+    async def connect(self):
+        self.group_name = 'my_app'
+        await self.channel_layer.group_add(self.group_name, self.channel_name)
+        await self.accept()
+
+    async def disconnect(self, close_code):
+        await self.channel_layer.group_discard(self.group_name, self.channel_name)
+
+    async def receive(self, text_data):
+        data = json.loads(text_data)
+        print(data,"this is my data")
+
+        # Example incoming:
+        # {"user": "user123", "lat": 37.77, "lng": -122.41}
+
+        await self.channel_layer.group_send(
+            self.group_name,
+            {
+                'type': 'location_message',
+                'message': data
+            }
+        )
+
+    async def location_message(self, event):
+        message = event['message']
+        print('this is my data is coming ',message)
+
+        await self.send(text_data=json.dumps({
+            "type": "location_update",
+            "data": message
+        }))
